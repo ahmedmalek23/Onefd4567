@@ -1,0 +1,38 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2.1'
+
+      - name: Extract ZIP
+        run: |
+          mkdir extracted
+          unzip -q ./*.zip -d extracted
+
+      - name: Build APK
+        run: |
+          PROJECT=$(find extracted -name settings.gradle -print -quit)
+          cd "$(dirname "$PROJECT")"
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONEFD-APK
+          path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
